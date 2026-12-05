@@ -31,7 +31,33 @@ description: 如何写代码的工程哲学与规范：架构演进、数据流�
 - **Prefer runtime built-ins before adding dependencies**: check Bun/Node/browser/Web-standard APIs first (e.g., `Bun.YAML.parse` vs the `yaml` package, `node:fs` renameSync vs a library). Verify on the actual runtime version — stale memory about what's "built-in" causes needless dependencies
 - Share by **same business domain**, not by same code shape
 - Entry source files serve as a clear logic overview. The orchestration layer's concrete duties: ① assembly — wiring injections and named slots (the one place where connections are visible); ② cross-module state composition (aggregating reads from domain modules); ③ cross-module flows (e.g., deletion = stop sessions → stop timers → delete data); ④ announcements. It is the only layer that knows all its children
-- **Modules form a layered tree; sideways and upward imports are violations**: orchestration → session/domain → data → common leaves. Upper depending on lower is legal; a sibling depending on a sibling is not — one-way or not. The acceptance test: **deleting any module requires editing only its parent; horizontal peers are unaware**. Distinguish two cases when tempted to import sideways: shared capability (sink to scoped common, or parent-inject — see the ownership rule below) vs lower reaching upper (dependency inversion — inject a callback or register a named slot)
+- **The module boundary is the directory, not the file**: files in the same directory import each other freely (a domain's internal wiring, no boundary meaning — the root entries and the assembler `wiring.ts` sit side by side and import each other the same way); sibling directories never import each other — the directory is the boundary unit. Legal cross-directory imports are exactly three: inward (root files import their subdomains, a domain imports its own subdirectories), `common/` (anyone may import it — node_modules semantics, business included), and `common/` importing its own scope's domains (a cooperative channel, guarded by one anti-laundering rule: **a common file that imports a domain must never be imported by a domain** — otherwise any cross-domain hop launders through `common/x.ts` and the boundary dissolves). The acceptance test: **deleting a directory requires editing only its consumers' wiring**
+- **Cross-domain capability arrives through a factory: `init(deps)` returns an instance whose methods close over the deps and the domain's state — module-level mutable state is forbidden**: the deps parameter IS the port declaration (typed via `import type`, exactly what the domain needs); sessions/jobs Maps live inside the closure, not on the module. The root entry (api.ts) shrinks to pure assembly — import the factories, bind deps (a lazy arrow breaks dependency cycles: media needs agent's announce while agent needs media's functions), map routes to instance methods; handler implementations live in their domains. Sibling entries (ws.ts) import the assembled instances — same-directory files import freely. No central wiring file, no init timing hazards, and no service-locator "context" parameter: a god-object ctx is module-global injection wearing a parameter costume. Injection friction is a design signal, not a cost to avoid — when wiring becomes painful, re-cut the directories, or hoist the *function* (a pure leaf serving any caller identically, never the domain) to common
+
+  ```
+  src/server/
+    api.ts  ws.ts               # root entry files: import each other and all subdomains freely
+    a1/                         # domain — the directory is the boundary
+      1.ts  2.ts                # same-directory imports are free (internal implementation)
+    a2/                         # sibling of a1: never imports a1, in either direction
+    common/                     # anyone may import it; a domain-importing common file
+                                #   must never be imported back by a domain
+  ```
+
+  ```ts
+  // a2/1.ts — the factory: deps IS the port declaration, domain state lives in the closure
+  export function initA2(deps: { f: typeof import("../a1/1")["f"] }) {
+    const sessions = new Map<string, S>();        // domain state, closed over — never module-level
+    async function useF(key: string) { await deps.f(key); }
+    return { useF };
+  }
+
+  // api.ts — pure assembly: bind (a lazy arrow breaks the cycle), then route
+  let a2: ReturnType<typeof initA2>;
+  const a1svc = initA1({ announce: (k, b) => a2.announce(k, b) });  // a1's need, bound here
+  a2 = initA2({ f: a1svc.f });                                     // a2 never knows announce
+  Bun.route("/x", (req) => a2.useF(req));
+  ```
 - **Common is scoped, not global-only**: the structure is recursive and so is common — every subtree may have its own common leaves (directory: one common folder per scope). Global common admits only tool value; business-semantic shared items (domain schemas, connection registries) live in the scoped common of their consumers' nearest common ancestor
 - Common leaves come in two tiers: **const** (constants/types/schemas, zero side effects, shareable across front/back) and **kit** (function values allowed to probe, dependency-inversion slots; imports no siblings — bottom of its scope's tree)
 - **A tree node has exactly one parent — only its subtree can use it**: no shared child node two siblings can both import; upward imports are violations too. Sibling sharing has exactly two legal channels: **parent-mediated injection**, or the **common layer of the nearest common ancestor**

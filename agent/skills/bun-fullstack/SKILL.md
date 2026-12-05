@@ -18,8 +18,9 @@ example/
     index.ts         # Bun.serve 路由表(3 条,全站入口)
     index.html       # 前端壳,<script src="./web/frontend.tsx">
     const.ts         # 前后端共享:zod schema + BASE_PATH(唯一读取点)
-    server/api.ts    # gpress handler 纯函数 + 组合树
-    server/const.ts  # 仅服务端常量(PORT)
+    server/api.ts     # gpress 组合树:纯路由映射(组装层,无业务实现)
+    server/handlers.ts # handler 纯函数(同目录互引自由;长大即拆域目录)
+    server/const.ts   # 仅服务端常量(PORT)
     lib/zodParse.ts  # gpress 零依赖,校验组合子自持
     web/frontend.tsx # createRoot 入口(--hot 防重复挂载)
     web/App.tsx      # wouter Router base + lazy code split
@@ -38,6 +39,14 @@ bun run build && bun run start # 生产
 ## 架构一句话
 
 单进程 `Bun.serve`，`import html from "./index.html"` 让 Bun 原生接管前端打包(dev 自动重写为 `/_bun/*`，无需 vite)；`/api/*` 走 gpress；其余路径返回 html 壳，页面路由交给浏览器端 wouter。
+
+## 项目长大:多业务域(演化路径)
+
+本 example 是最小形态(handlers 与 api 同目录互引)。业务域多起来后:
+
+- handler 按业务拆域目录——**目录是边界**:同目录文件互引自由、兄弟目录禁互引、`common/` 人人可引(node_modules 语义,业务可进),规则与守卫脚本全文见 code-philosophy skill
+- 有状态的域导出 `init(deps)` 工厂:deps 即端口声明(`import type` 与提供方同源),域的 Map/会话表进闭包,方法挂在返回实例上——模块顶层禁可变状态
+- api.ts 保持纯组装:import 工厂,绑依赖(环用惰性箭头),组合树映射实例方法;域间被兄弟共享的纯叶子函数(路径守卫这类)下沉 common/
 
 ## 踩坑结论(全部实证过，按主题)
 
