@@ -121,11 +121,11 @@
 		"zmexing": {
 			"baseUrl": "https://devops-ai-gw.zmexing.com",
 			"api": "openai-completions",
-			"apiKey": "$ZMEXING_API_KEY",
+			"apiKey": "$half_pencil_ZMEXING_API_KEY",
 			"models": [
 			{
-				"id": "glm-5.3",
-				"name": "GLM 5.3",
+				"id": "glm-5.4",
+				"name": "GLM 5.4",
 				"reasoning": true,
 				"contextWindow": 1048576,
 				"thinkingLevelMap": {
@@ -161,11 +161,11 @@
 		"zmexing-wsf": {
 			"baseUrl": "https://devops-ai-gw.zmexing.com",
 			"api": "openai-completions",
-			"apiKey": "$ZMEXING_WSF_API_KEY",
+			"apiKey": "$half_pencil_ZMEXING_WSF_API_KEY",
 			"models": [
 			{
-				"id": "glm-5.3",
-				"name": "GLM 5.3",
+				"id": "glm-5.4",
+				"name": "GLM 5.4",
 				"reasoning": true,
 				"contextWindow": 1048576,
 				"thinkingLevelMap": {

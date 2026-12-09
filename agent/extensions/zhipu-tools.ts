@@ -5,7 +5,7 @@
  * - web_search：智谱 Web Search API（search_pro），补实时信息
  * - analyze_image：智谱 GLM 视觉模型，补识图 / OCR / 图表读取
  *
- * - 凭证：环境变量 ZHIPU_API_KEY（auth.json 的 zai-coding-cn 条目引用同一变量）
+ * - 凭证：环境变量 half_pencil_ZHIPU_API_KEY（auth.json 的 zai-coding-cn 条目引用同一变量）
  * - codemode exposure：注册即始终可调（codemode 脚本），不进活跃集，无需 /tools 开启
  * - 所有失败（缺凭证 / 网络 / 超时 / 文件不存在 / 超大）返回结构化错误文本
  *   而非抛异常，LLM 理解原因后自行决定：换参数重试 / 转告用户 / 放弃
@@ -30,7 +30,7 @@ const ANALYZE_IMAGE = "analyze_image";
 // ---------- 凭证 ----------
 
 const NO_KEY_HINT =
-	"ERROR: ZHIPU_API_KEY not set. Export it in your shell profile, then restart pi and retry.";
+	"ERROR: half_pencil_ZHIPU_API_KEY not set. Export it in your shell profile, then restart pi and retry.";
 
 // ---------- HTTP ----------
 
@@ -146,7 +146,7 @@ export default function zhipuToolsExtension(pi: ExtensionAPI) {
 			),
 		}),
 		async execute(_toolCallId, params) {
-			const key = process.env.ZHIPU_API_KEY;
+			const key = process.env.half_pencil_ZHIPU_API_KEY;
 			if (!key) return fail(NO_KEY_HINT);
 
 			const r = await zhipuPost(
@@ -196,7 +196,7 @@ export default function zhipuToolsExtension(pi: ExtensionAPI) {
 			prompt: Type.String({ description: "What to analyze in the image" }),
 		}),
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
-			const key = process.env.ZHIPU_API_KEY;
+			const key = process.env.half_pencil_ZHIPU_API_KEY;
 			if (!key) return fail(NO_KEY_HINT);
 
 			const img = toImageUrl(params.image_source, ctx.cwd);

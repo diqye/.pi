@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.8.0",
   "theme": "dark",
   "defaultThinkingLevel": "low",
   "defaultTools": [
@@ -12,7 +12,7 @@
     "+tool_search"
   ],
   "defaultProvider": "zmexing",
-  "defaultModel": "glm-5.3",
+  "defaultModel": "glm-5.4",
   "npmCommand": [
     "bun"
   ],
