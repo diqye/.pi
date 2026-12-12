@@ -1,0 +1,17 @@
+# 依赖（统一在 ~/.pi 执行 bun install）
+node_modules/
+
+# 运行时生成
+agent/models.json.bak
+agent/models-store.json
+agent/trust.json
+agent/sessions/
+agent/npm/
+
+.DS_Store
+
+# Python 字节码缓存
+__pycache__/
+
+# 暂存技能：体积大，不入库
+skills-stash/video-decompiler/
