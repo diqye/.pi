@@ -125,6 +125,12 @@
 			"models": [
 			{
 				"id": "glm-5.4",
+				"input": ["text", "image"],
+				"inputLimits": {
+					"images": {
+						"resize": { "maxWidth": 2000, "maxHeight": 2000, "maxBytes": 4718592 }
+					}
+				},
 				"name": "GLM 5.4",
 				"reasoning": true,
 				"contextWindow": 1048576,
@@ -139,8 +145,8 @@
 				}
 			},
 			{
-				"id": "gpt-6-sol",
-				"name": "gpt-6-sol",
+				"id": "gpt-6.3-astra",
+				"name": "gpt-6.3-astra",
 				"api": "azure-openai-responses",
 				"reasoning": true,
 				"input": ["text", "image"],
@@ -165,6 +171,12 @@
 			"models": [
 			{
 				"id": "glm-5.4",
+				"input": ["text", "image"],
+				"inputLimits": {
+					"images": {
+						"resize": { "maxWidth": 2000, "maxHeight": 2000, "maxBytes": 4718592 }
+					}
+				},
 				"name": "GLM 5.4",
 				"reasoning": true,
 				"contextWindow": 1048576,
@@ -179,8 +191,8 @@
 				}
 			},
 			{
-				"id": "gpt-6-sol",
-				"name": "gpt-6-sol",
+				"id": "gpt-6.3-astra",
+				"name": "gpt-6.3-astra",
 				"api": "azure-openai-responses",
 				"reasoning": true,
 				"input": ["text", "image"],
