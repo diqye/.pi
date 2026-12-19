@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.10.0",
   "theme": "dark",
   "defaultThinkingLevel": "low",
   "defaultTools": [
@@ -17,5 +17,9 @@
     "bun"
   ],
   "packages": [],
-  "editorPaddingX": 1
+  "editorPaddingX": 1,
+  "retry": {
+    "baseDelayMs": 25000,
+    "maxAgentDelayMs": 100000
+  }
 }
