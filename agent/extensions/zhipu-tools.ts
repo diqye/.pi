@@ -181,13 +181,15 @@ export default function zhipuToolsExtension(pi: ExtensionAPI) {
 		label: "Analyze Image",
 		exposure: "codemode",
 		description:
+			"Use only if you lack native vision or the user explicitly requests Zhipu image analysis. " +
+			"Otherwise inspect images directly and use read for local image files. " +
 			`Analyze an image via the Zhipu GLM vision model (${VISION_MODEL}): describe content, read text (OCR), ` +
 			"extract chart/table data. image_source accepts an http(s) URL (passed through) or a local path " +
 			"(resolved against the session cwd, read as base64, max 5MB); prompt says what to look for. " +
 			"Reports only what is visible; tables come back as markdown.",
-		promptSnippet: "Analyze images: description, OCR, chart/table reading",
+		promptSnippet: "Zhipu image analysis for models without native vision or explicit Zhipu requests",
 		promptGuidelines: [
-			"Use analyze_image when the user shares an image path or URL and asks what is in it, to OCR it, or to read chart data.",
+			"Use native vision for images, OCR, and charts; use read for local image files. Use analyze_image only if you lack native vision or the user explicitly requests Zhipu image analysis.",
 		],
 		parameters: Type.Object({
 			image_source: Type.String({
