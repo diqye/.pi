@@ -39,7 +39,7 @@ function update(ctx: ExtensionContext, event: Parameters<typeof pikoUpdate>[1]) 
 
 export default function (pi: ExtensionAPI) {
   pi.on("before_agent_start", (event, ctx) => {
-    update(ctx, { status: "thinking", name: "", sample: event.prompt.slice(0, 200) });
+    update(ctx, { status: "thinking", name: "", sample: (event.prompt ?? "").slice(0, 200) });
   });
 
   let buf = "";
