@@ -1,31 +1,23 @@
 /**
  * Zhipu API Tools（REST 直调，无 MCP / SDK 依赖）
  *
- * 替代原 zhipu-web-search-sse（web_search）与 zai-mcp-server（analyze_image）两个 MCP：
+ * 替代原 zhipu-web-search-sse MCP（web_search）：
  * - web_search：智谱 Web Search API（search_pro），补实时信息
- * - analyze_image：智谱 GLM 视觉模型，补识图 / OCR / 图表读取
  *
  * - 凭证：环境变量 half_pencil_ZHIPU_API_KEY（auth.json 的 zai-coding-cn 条目引用同一变量）
  * - codemode exposure：注册即始终可调（codemode 脚本），不进活跃集，无需 /tools 开启
- * - 所有失败（缺凭证 / 网络 / 超时 / 文件不存在 / 超大）返回结构化错误文本
+ * - 所有失败（缺凭证 / 网络 / 超时）返回结构化错误文本
  *   而非抛异常，LLM 理解原因后自行决定：换参数重试 / 转告用户 / 放弃
  */
 
-import { readFileSync, statSync } from "node:fs";
-import { extname, isAbsolute, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { z } from "zod";
 
 const API_BASE = "https://open.bigmodel.cn/api/paas/v4";
 const REQUEST_TIMEOUT_MS = 30_000;
-const VISION_MODEL = "glm-5.3-flash";
-const VISION_SYSTEM_PROMPT =
-	"You are a careful vision assistant. Describe only what is actually visible in the image; " +
-	"never invent details beyond it. Extract text verbatim. Render tables as markdown.";
 
 const WEB_SEARCH = "web_search";
-const ANALYZE_IMAGE = "analyze_image";
 
 // ---------- 凭证 ----------
 
@@ -47,10 +39,6 @@ const SearchResponseSchema = z.object({
 			}),
 		)
 		.default([]),
-});
-
-const ChatResponseSchema = z.object({
-	choices: z.array(z.object({ message: z.object({ content: z.string().default("") }) })).min(1),
 });
 
 type Result<TDetails extends Record<string, unknown>> =
@@ -85,41 +73,6 @@ async function zhipuPost<T>(
 		return { ok: true, data: parsed.data };
 	} catch (error) {
 		return { ok: false, error: error instanceof Error ? error.message : String(error) };
-	}
-}
-
-// ---------- 图片源 ----------
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MIME_BY_EXT: Record<string, string> = {
-	".png": "image/png",
-	".jpg": "image/jpeg",
-	".jpeg": "image/jpeg",
-	".webp": "image/webp",
-	".gif": "image/gif",
-	".bmp": "image/bmp",
-};
-
-/** URL 原样透传；本地路径（相对会话 cwd）读文件转 base64 data URL */
-function toImageUrl(
-	source: string,
-	cwd: string,
-): { ok: true; url: string } | { ok: false; error: string } {
-	if (/^https?:\/\//i.test(source)) return { ok: true, url: source };
-	const path = isAbsolute(source) ? source : resolve(cwd, source);
-	const mime = MIME_BY_EXT[extname(path).toLowerCase()];
-	if (!mime)
-		return { ok: false, error: `unsupported image type (expected png/jpg/jpeg/webp/gif/bmp): ${source}` };
-	try {
-		const size = statSync(path).size;
-		if (size > MAX_IMAGE_BYTES)
-			return {
-				ok: false,
-				error: `image too large (${(size / 1024 / 1024).toFixed(1)}MB, max 5MB): ${path}`,
-			};
-		return { ok: true, url: `data:${mime};base64,${readFileSync(path).toString("base64")}` };
-	} catch {
-		return { ok: false, error: `image file not found or unreadable: ${path}` };
 	}
 }
 
@@ -173,61 +126,6 @@ export default function zhipuToolsExtension(pi: ExtensionAPI) {
 					)
 					.join("\n\n"),
 			);
-		},
-	});
-
-	pi.registerTool({
-		name: ANALYZE_IMAGE,
-		label: "Analyze Image",
-		exposure: "codemode",
-		description:
-			"Use only if you lack native vision or the user explicitly requests Zhipu image analysis. " +
-			"Otherwise inspect images directly and use read for local image files. " +
-			`Analyze an image via the Zhipu GLM vision model (${VISION_MODEL}): describe content, read text (OCR), ` +
-			"extract chart/table data. image_source accepts an http(s) URL (passed through) or a local path " +
-			"(resolved against the session cwd, read as base64, max 5MB); prompt says what to look for. " +
-			"Reports only what is visible; tables come back as markdown.",
-		promptSnippet: "Zhipu image analysis for models without native vision or explicit Zhipu requests",
-		promptGuidelines: [
-			"Use native vision for images, OCR, and charts; use read for local image files. Use analyze_image only if you lack native vision or the user explicitly requests Zhipu image analysis.",
-		],
-		parameters: Type.Object({
-			image_source: Type.String({
-				description: "http(s) URL or local path of the image",
-			}),
-			prompt: Type.String({ description: "What to analyze in the image" }),
-		}),
-		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
-			const key = process.env.half_pencil_ZHIPU_API_KEY;
-			if (!key) return fail(NO_KEY_HINT);
-
-			const img = toImageUrl(params.image_source, ctx.cwd);
-			if (!img.ok) return fail(`ERROR: ${img.error}`);
-
-			const r = await zhipuPost(
-				"/chat/completions",
-				key,
-				{
-					model: VISION_MODEL,
-					messages: [
-						{ role: "system", content: VISION_SYSTEM_PROMPT },
-						{
-							role: "user",
-							content: [
-								// 图片块在前、文本 prompt 在后
-								{ type: "image_url", image_url: { url: img.url } },
-								{ type: "text", text: params.prompt },
-							],
-						},
-					],
-				},
-				ChatResponseSchema,
-			);
-			if (!r.ok) return fail(`ERROR: image analysis failed (${r.error}).`);
-
-			const content = r.data.choices[0]?.message.content ?? "";
-			if (!content.trim()) return fail("ERROR: vision model returned empty content, try a more specific prompt.");
-			return ok(content);
 		},
 	});
 }
