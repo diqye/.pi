@@ -5,7 +5,7 @@
 ## 上下文不被工具定义吃掉
 
 工具默认只留 builtin（read / bash / edit / write / grep + codemode + tool_search），其余全关，`/tools` 手动开。
-联网搜索、识图、生图、定时任务、跨会话消息走 codemode 或 deferred：模型平时看不到定义，用到才加载。
+联网搜索、生图、定时任务、跨会话消息走 codemode 或 deferred：模型平时看不到定义，用到才加载。
 `PI_TOOLS_ON=a:b` 让指定工具启动即激活。
 
 ## 长会话不爆上下文，又不丢历史
@@ -37,15 +37,15 @@ session-chat 走 UDP 多播：`/peers` 上下线，`/msg <pid|目录名> <text>`
 
 ## 重复的规范固化成技能
 
-- 提交与分支：conventional-commits、git-branch-workflow、changelog
+- 提交与分支：conventional-commits、git-branch-workflow
 - 写代码：code-philosophy（写 / 改 / 审查前必读）
 - Bun：bun-fullstack（可跑的全栈模板）、bun-issue（踩坑记录）
-- 写作：wenqi
+- 审美：aesthetics（写作、页面交互与代码创作的判断）
 - skill-placement：新增 skill 前先决定落项目级 / 全局 / stash
 
 ## 定时任务
 
-schedule-prompt：cron 表达式定时注入 prompt。进程内存态，退出即消失，`/schedule` 查看。
+schedule-prompt：cron 或 interval（如 5m / 2h）定时注入 prompt。进程内存态，退出即消失；`/loop` 查看 / stop，忙碌期触发的按 id 合并计数。
 
 ## 拿已有会话当只读素材
 
