@@ -19,7 +19,9 @@
   "packages": [],
   "editorPaddingX": 1,
   "retry": {
-    "baseDelayMs": 10000,
-    "maxAgentDelayMs": 100000
+    "enabled": true,
+    "maxRetries": 8,
+    "baseDelayMs": 2000,
+    "maxAgentDelayMs": 60000
   }
 }
