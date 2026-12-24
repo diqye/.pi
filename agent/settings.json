@@ -11,8 +11,8 @@
     "+codemode",
     "+tool_search"
   ],
-  "defaultProvider": "zmexing",
-  "defaultModel": "glm-5.4",
+  "defaultProvider": "gpu",
+  "defaultModel": "qwen4-35b",
   "npmCommand": [
     "bun"
   ],
