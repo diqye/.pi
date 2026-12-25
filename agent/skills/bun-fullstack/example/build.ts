@@ -3,7 +3,7 @@
  * 运行:cd dist && bun index.js(静态资产按 cwd 解析,必须以 dist 为 cwd)
  */
 
-import tailwind from "bun-plugin-tailwind"
+import { tailwindPlugin } from "./src/common/tailwind-plugin"
 import { rm } from "node:fs/promises"
 import path from "node:path"
 import { BASE_PATH } from "./src/const.ts"
@@ -11,12 +11,12 @@ import { BASE_PATH } from "./src/const.ts"
 const outdir = path.join(process.cwd(), "dist")
 await rm(outdir, { recursive: true, force: true })
 
-console.log(`bun v${Bun.version}`)
+console.log(`bun v${Bun.version} (${process.execPath})`)
 
 const result = await Bun.build({
   entrypoints: ["./src/index.ts"],
   outdir,
-  plugins: [tailwind],
+  plugins: [tailwindPlugin({ minify: true })],
   // APP_* 前缀的环境变量编译期注入浏览器端 bundle（与 bunfig.toml 的 env 保持同一前缀）
   env: "APP_*",
   splitting: true,

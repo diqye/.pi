@@ -15,6 +15,7 @@ example/
   package.json       # dev / build / start / typecheck
   .env               # APP_BASE_PATH=/app
   src/
+    common/tailwind-plugin.ts # dev/build 共用的 Tailwind v4 插件
     index.ts         # Bun.serve 路由表(3 条,全站入口)
     index.html       # 前端壳,<script src="./web/frontend.tsx">
     const.ts         # 前后端共享:zod schema + BASE_PATH(唯一读取点)
@@ -50,10 +51,11 @@ bun run build && bun run start # 生产
 
 ## 踩坑结论(全部实证过，按主题)
 
-### tailwind v4
-- dev：`bunfig.toml` 里 `[serve.static] plugins = ["bun-plugin-tailwind"]`。**preload 无效**(插件默认导出是 BunPlugin 对象，preload 只 import 不注册，且 dev server 打包不吃 runtime preload)
-- build：`Bun.build` 的 `plugins: [tailwind]`。两个注册点独立，缺一个就有一端无样式
-- 不需要 `@source`：自动扫描覆盖 tsx。若 CSS 产物里 `@theme` 是原文未展开、无 utilities，说明编译没跑，先查注册点
+### Tailwind v4
+- 复制 example/src/common/tailwind-plugin.ts。直接依赖同版本系列的 tailwindcss、@tailwindcss/node、@tailwindcss/oxide，无需 CLI。onLoad 读取 CSS → compile 识别特性 → Scanner 合并 root 与显式 sources → build → 生产 optimize。
+- dev：bunfig.toml 的 [serve.static] plugins = ["./src/common/tailwind-plugin.ts"] 使用默认导出；preload 不能替代。生产：Bun.build 的 plugins: [tailwindPlugin({ minify: true })]。两处独立注册，产物仍含未展开的 @theme 时先检查注册。
+- 扫描范围由 CSS 声明。src/web/index.css 用 @import "tailwindcss" source("./"); 只扫当前目录树，目录外的组件用 @source 补充。多项目隔离可用 source(none) + 显式 @source。省略 source 时默认从 cwd 自动扫描。
+- Bun 1.4.4 + Chrome 隔离实测：只改已导入的 TSX，新类名随 HMR 生效。Tailwind 自行读取的 @import、@plugin、@config 依赖不一定在 Bun 模块图内，改动未生效时重新触发入口 CSS 编译。
 
 ### code split
 - `splitting: true` 必须显式，默认不拆动态 import
@@ -83,7 +85,9 @@ bun run build && bun run start # 生产
 - nginx：`location /app/ { proxy_pass http://127.0.0.1:3000/; }`(结尾斜杠 = 剥前缀)
 
 ### 版本分裂
-- `bun run <script>` 里嵌套的 `bun` 解析到 `node_modules/bun`(peer 自动安装)，可能与全局 bun 版本不一致；build 打印 `Bun.version` 便于发现
+- bun-plugin-tailwind@0.1.2 声明 peerDependencies.bun >=1.0.0。Bun 自动补装 peer 后，锁文件可能保留旧版本（实际项目曾锁到 1.3.14），并非插件指定了这个版本。
+- bun run 执行 package.json 脚本时会将本地 .bin 加入 PATH，脚本里再次调用 bun 可能命中本地版本。比较终端 bun --version 和脚本内 Bun.version、process.execPath，再用 bun why bun 查来源。不要把 @types/bun 当作运行时。
+- 迁移时移除旧插件、同步更新锁文件，确认没有其他依赖引入 bun，检查 node_modules/.bin/bun 和实际运行路径。不要手改 .bin。模板 build.ts 打印版本和路径。
 
 ### import.meta.hot
 - `.data` 只能**直接成员访问**，经变量中转报 "cannot be used indirectly"；TS 侧用 `import.meta.hot!` 断言

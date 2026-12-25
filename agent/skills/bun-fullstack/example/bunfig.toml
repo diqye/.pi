@@ -1,4 +1,4 @@
 [serve.static]
-plugins = ["bun-plugin-tailwind"]
+plugins = ["./src/common/tailwind-plugin.ts"]
 
 env = "APP_*"
