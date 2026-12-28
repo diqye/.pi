@@ -6,6 +6,9 @@
 			"apiKey": "$half_pencil_LIME_QWEN_API_KEY",
 			"models": [{
 				"id": "qwen4-35b",
+          "compat": {
+            "thinkingTokenBudgetField": "thinking_token_budget"
+          },
 				"reasoning": true,
 				"input": ["text", "image"],
 				"contextWindow": 1048576,
