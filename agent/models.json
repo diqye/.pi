@@ -1,34 +1,95 @@
 {
 	"providers": {
-		"gpu": {
-			"baseUrl": "https://lime.zmexing.com/qwen/v1",
+		"litellm": {
+			"baseUrl": "https://demo07.zmexing.com/v1",
 			"api": "openai-completions",
-			"apiKey": "$half_pencil_LIME_QWEN_API_KEY",
-			"models": [{
-				"id": "qwen4-35b",
-          "compat": {
-            "thinkingTokenBudgetField": "thinking_token_budget"
-          },
-				"reasoning": true,
-				"input": ["text", "image"],
-				"contextWindow": 1048576,
-				"maxTokens": 524288,
-				"thinkingLevelMap": {
-					"off": "none",
-					"minimal": null,
-					"low": "low",
-					"medium": null,
-					"high": "high",
-					"xhigh": "xhigh",
-					"max": null
+			"compat": {
+				"sendSessionAffinityHeaders": true,
+				"sessionAffinityFormat": "openrouter"
+			},
+			"models": [
+				{
+					"id": "qwen4-35b",
+					"compat": {
+						"thinkingTokenBudgetField": "thinking_token_budget"
+					},
+					"reasoning": true,
+					"input": ["text", "image"],
+					"contextWindow": 1048576,
+					"maxTokens": 524288,
+					"thinkingLevelMap": {
+						"off": "none",
+						"minimal": null,
+						"low": "low",
+						"medium": null,
+						"high": "high",
+						"xhigh": "xhigh",
+						"max": null
+					}
+				},
+				{
+					"id": "codex-auto-review",
+					"name": "Codex Auto Review",
+					"input": ["text", "image"],
+					"contextWindow": 922000,
+					"maxTokens": 128000
+				},
+				{
+					"id": "gpt",
+					"name": "GPT",
+					"input": ["text", "image"],
+					"contextWindow": 922000,
+					"maxTokens": 128000
+				},
+				{
+					"id": "gpt-6.3-astra",
+					"name": "gpt-6.3-astra",
+					"input": ["text", "image"],
+					"contextWindow": 922000,
+					"maxTokens": 128000
+				},
+				{
+					"id": "deepseek-v4.1-flash",
+					"name": "DeepSeek V4.1 Flash",
+					"reasoning": true,
+					"input": ["text", "image"],
+					"contextWindow": 1048576,
+					"maxTokens": 393216
+				},
+				{
+					"id": "glm-5.3",
+					"name": "GLM 5.3",
+					"reasoning": true,
+					"input": ["text"],
+					"contextWindow": 1000000,
+					"maxTokens": 128000
+				},
+				{
+					"id": "glm-5.4",
+					"name": "GLM 5.4",
+					"reasoning": true,
+					"input": ["text"],
+					"contextWindow": 1000000,
+					"maxTokens": 128000
+				},
+				{
+					"id": "glm-5.3-flash",
+					"name": "GLM 5.3 Flash",
+					"reasoning": true,
+					"input": ["text", "image"],
+					"contextWindow": 1048576,
+					"maxTokens": 128000
 				}
-			}]
+			]
 		},
-			"ark": {
-				"baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
-				"api": "openai-completions",
-				"apiKey": "$ARK_API_KEY",
-				"models": [
+		"ark": {
+			"baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+			"api": "openai-completions",
+			"compat": {
+				"sendSessionAffinityHeaders": true,
+				"sessionAffinityFormat": "openrouter"
+			},
+			"models": [
 				{
 					"id": "doubao-seed-evolving",
 					"name": "Doubao Seed Evolving",
@@ -51,16 +112,19 @@
 						"supportsReasoningEffort": true
 					}
 				}
-				]
+			]
+		},
+		"ksyun": {
+			"baseUrl": "https://kspmas.ksyun.com/",
+			"api": "anthropic-messages",
+			"compat": {
+				"sendSessionAffinityHeaders": true,
+				"sessionAffinityFormat": "openrouter"
 			},
-			"ksyun": {
-				"baseUrl": "https://kspmas.ksyun.com/",
-				"api": "anthropic-messages",
-				"apiKey": "$KSYUN_API_KEY",
-				"headers": {
-					"x-api-key": "$KSYUN_API_KEY"
-				},
-				"models": [
+			"headers": {
+				"x-api-key": "$half_pencil_KSYUN_API_KEY"
+			},
+			"models": [
 				{
 					"id": "kimi-k3",
 					"reasoning": true,
@@ -140,20 +204,23 @@
 						"max": "max"
 					}
 				}
-				]
+			]
+		},
+		"zmexing-wsf": {
+			"baseUrl": "https://devops-ai-gw.zmexing.com",
+			"api": "openai-completions",
+			"compat": {
+				"sendSessionAffinityHeaders": true,
+				"sessionAffinityFormat": "openrouter"
 			},
-			"zmexing": {
-				"baseUrl": "https://devops-ai-gw.zmexing.com",
-				"api": "openai-completions",
-				"apiKey": "$half_pencil_ZMEXING_API_KEY",
-				"models": [
+			"models": [
 				{
 					"id": "glm-5.4",
 					"name": "GLM 5.4",
 					"reasoning": true,
 					"input": [
 						"text",
-					"image"
+						"image"
 					],
 					"inputLimits": {
 						"images": {
@@ -182,7 +249,7 @@
 					"reasoning": true,
 					"input": [
 						"text",
-					"image"
+						"image"
 					],
 					"contextWindow": 1050000,
 					"maxTokens": 128000,
@@ -202,7 +269,7 @@
 					"reasoning": true,
 					"input": [
 						"text",
-					"image"
+						"image"
 					],
 					"inputLimits": {
 						"images": {
@@ -216,162 +283,7 @@
 					"contextWindow": 1048576,
 					"maxTokens": 393216
 				}
-				]
-			},
-			"zmexing-proxy": {
-				"baseUrl": "https://image-inpaint.zmexing.com/llm",
-				"api": "openai-completions",
-				"apiKey": "$half_pencil_ZMEXING_API_KEY",
-				"headers": {
-					"X-Llm-Token": "$ZMEXING_LLM_TOKEN"
-				},
-				"models": [
-				{
-					"id": "glm-5.4",
-					"name": "GLM 5.4",
-					"reasoning": true,
-					"input": [
-						"text",
-					"image"
-					],
-					"inputLimits": {
-						"images": {
-							"resize": {
-								"maxWidth": 2000,
-								"maxHeight": 2000,
-								"maxBytes": 4718572
-							}
-						}
-					},
-					"contextWindow": 1048576,
-					"thinkingLevelMap": {
-						"off": null,
-						"minimal": null,
-						"low": "low",
-						"medium": "medium",
-						"high": "high",
-						"xhigh": null,
-						"max": null
-					}
-				},
-				{
-					"id": "gpt-6.3-astra",
-					"name": "gpt-6.3-astra",
-					"api": "azure-openai-responses",
-					"reasoning": true,
-					"input": [
-						"text",
-					"image"
-					],
-					"contextWindow": 1050000,
-					"maxTokens": 128000,
-					"thinkingLevelMap": {
-						"off": "none",
-						"minimal": null,
-						"low": "low",
-						"medium": "medium",
-						"high": "high",
-						"xhigh": "xhigh",
-						"max": "max"
-					}
-				},
-				{
-					"id": "deepseek-v4.1-flash",
-					"name": "DeepSeek V4.1 Flash",
-					"reasoning": true,
-					"input": [
-						"text",
-					"image"
-					],
-					"inputLimits": {
-						"images": {
-							"resize": {
-								"maxWidth": 2000,
-								"maxHeight": 2000,
-								"maxBytes": 4718572
-							}
-						}
-					},
-					"contextWindow": 1048576,
-					"maxTokens": 393216
-				}
-				]
-			},
-			"zmexing-wsf": {
-				"baseUrl": "https://devops-ai-gw.zmexing.com",
-				"api": "openai-completions",
-				"apiKey": "$half_pencil_ZMEXING_WSF_API_KEY",
-				"models": [
-				{
-					"id": "glm-5.4",
-					"name": "GLM 5.4",
-					"reasoning": true,
-					"input": [
-						"text",
-					"image"
-					],
-					"inputLimits": {
-						"images": {
-							"resize": {
-								"maxWidth": 2000,
-								"maxHeight": 2000,
-								"maxBytes": 4718572
-							}
-						}
-					},
-					"contextWindow": 1048576,
-					"thinkingLevelMap": {
-						"off": null,
-						"minimal": null,
-						"low": "low",
-						"medium": "medium",
-						"high": "high",
-						"xhigh": null,
-						"max": null
-					}
-				},
-				{
-					"id": "gpt-6.3-astra",
-					"name": "gpt-6.3-astra",
-					"api": "azure-openai-responses",
-					"reasoning": true,
-					"input": [
-						"text",
-					"image"
-					],
-					"contextWindow": 1050000,
-					"maxTokens": 128000,
-					"thinkingLevelMap": {
-						"off": "none",
-						"minimal": null,
-						"low": "low",
-						"medium": "medium",
-						"high": "high",
-						"xhigh": "xhigh",
-						"max": "max"
-					}
-				},
-				{
-					"id": "deepseek-v4.1-flash",
-					"name": "DeepSeek V4.1 Flash",
-					"reasoning": true,
-					"input": [
-						"text",
-					"image"
-					],
-					"inputLimits": {
-						"images": {
-							"resize": {
-								"maxWidth": 2000,
-								"maxHeight": 2000,
-								"maxBytes": 4718572
-							}
-						}
-					},
-					"contextWindow": 1048576,
-					"maxTokens": 393216
-				}
-				]
-			}
+			]
+		}
 	}
 }

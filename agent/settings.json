@@ -11,7 +11,7 @@
     "+codemode",
     "+tool_search"
   ],
-  "defaultProvider": "gpu",
+  "defaultProvider": "litellm",
   "defaultModel": "qwen4-35b",
   "npmCommand": [
     "bun"
