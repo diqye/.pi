@@ -15,7 +15,9 @@
 ## 开发
 - 运行时：优先 Bun，不用 node/npm/npx/ts-node。
 - 编码：写、改、审查代码及架构设计前，先读 `code-philosophy` skill。
-- 经验沉淀：默认写入项目 `.pi/skills/`。未经明确要求，不写全局 skill，不改全局 AGENTS.md。
+- 技术调研前，先检索项目 `.pi/knowledge/` 和全局 `~/.pi/knowledge/`（若存在），按需阅读并核对版本与时效。
+- 有长期复用价值的调研结论可建议沉淀，经用户确认后按 `~/.pi/knowledge/README.md` 写入或更新。
+- Skill 默认写入项目 `.pi/skills/`。未经明确要求，不写全局 skill，不改全局 AGENTS.md。
 
 ## 系统工具
 - 剪贴板：读用 `pbpaste`，写用 `echo '内容' | pbcopy`。
