@@ -1,0 +1,10 @@
+# 仅下列模型可委派。description 给主模型看，注释只给自己看。
+# 修改后 /reload。thinking 是默认值，可在单次调用时覆盖。
+models:
+  litellm/qwen4-35b:
+    thinking: "off"
+    description: fast，适合简单问答、信息提取
+
+  # litellm/deepseek-v4.1-flash:
+  #   thinking: medium
+  #   description: 适合源码调研
