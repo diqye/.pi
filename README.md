@@ -4,9 +4,13 @@
 
 ## 上下文不被工具定义吃掉
 
-工具默认只留 builtin（read / bash / edit / write / grep + codemode + tool_search），其余全关，`/tools` 手动开。
-联网搜索、生图、定时任务、跨会话消息走 codemode 或 deferred：模型平时看不到定义，用到才加载。
-`PI_TOOLS_ON=a:b` 让指定工具启动即激活。
+`/tools` 控制工具是否激活，`PI_TOOLS_ON=a:b` 让指定工具启动时保持激活。Pi 1.12 的 codemode 可以调用已激活的 `direct` 工具，以及所有已注册的 `codemode` 和 `deferred` 工具。后两类无需手动开启，按需查看接口。
+
+## 网页调试
+
+在 codemode 中用 `api("browser")` 查看接口。默认按需启动独立的无头 Chrome，跨调用复用页面，会话结束时清理临时目录。无需启用 Chrome DevTools MCP。
+
+需要已有标签页或登录状态时，先在 Chrome 的 `chrome://inspect/#remote-debugging` 开启远程调试。用 `tools.browser.tabs({mode: "existing"})` 请求授权并列出网页，再用 `attach` 选定页面。`disconnect({mode: "existing"})` 只断开连接，`close` 会关闭标签页。当前使用 macOS 的 Chrome 默认安装位置和用户目录。
 
 ## 长会话不爆上下文，又不丢历史
 
@@ -35,11 +39,15 @@ session-chat 走 UDP 多播：`/peers` 上下线，`/msg <pid|目录名> <text>`
 - piko：把 thinking / working / idle、模型、当前输出片段推给本机 piko
 - model-alias：状态栏显示模型的真实名称
 
+## 调研结论放知识库
+
+调研前先查项目的 `.pi/knowledge/` 和全局的 `~/.pi/knowledge/`，核对版本和验证日期。本仓库的 [Pi SDK 笔记](.pi/knowledge/pi/agent-sdk.md) 属于项目知识；跨项目复用的结论按[知识库约定](knowledge/README.md)整理。
+
 ## 重复的规范固化成技能
 
 - 提交与分支：conventional-commits、git-branch-workflow
 - 写代码：code-philosophy（写 / 改 / 审查前必读）
-- Bun：bun-fullstack（可跑的全栈模板）、bun-issue（踩坑记录）
+- Bun：bun-fullstack 保留可运行的全栈模板，构建和插件调研见 [Bun 知识库](knowledge/bun/)
 - 审美：aesthetics（写作、页面交互与代码创作的判断）
 - skill-placement：新增 skill 前先决定落项目级 / 全局 / stash
 
