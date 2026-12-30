@@ -3,15 +3,23 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
-interface ModelsConfig {
-  providers?: Record<string, { models?: Array<{ id?: string; name?: string }> }>;
-}
+import { parse, type ParseError } from "jsonc-parser";
+import { z } from "zod";
+
+const ModelsConfig = z.object({
+  providers: z.record(z.string(), z.object({
+    models: z.array(z.object({ id: z.string(), name: z.string().optional() })).optional(),
+  })).optional(),
+});
 
 function loadModelNames(): Record<string, string> {
   try {
     const filePath = join(homedir(), ".pi", "agent", "models.json");
     const raw = readFileSync(filePath, "utf8");
-    const config = JSON.parse(raw) as ModelsConfig;
+    const errors: ParseError[] = [];
+    const data = parse(raw.replace(/^\uFEFF/, ""), errors, { allowTrailingComma: true });
+    if (errors.length) return {};
+    const config = ModelsConfig.parse(data);
     const names: Record<string, string> = {};
 
     for (const provider of Object.values(config.providers ?? {})) {

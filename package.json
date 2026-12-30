@@ -6,6 +6,7 @@
   "description": "~/.pi 配置仓库:扩展运行时依赖 + 类型检查工具链,统一 bun install",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.1",
+    "jsonc-parser": "^3.3.1",
     "node-cron": "4.6.0",
     "zod": "^4.6.5"
   },
