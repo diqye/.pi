@@ -3,8 +3,11 @@
 models:
   litellm/qwen4-35b:
     thinking: "off"
-    description: fast，适合简单问答、信息提取
+    description: 支持视觉，适合快速问答、图片识字和信息提取
 
-  # litellm/deepseek-v4.1-flash:
-  #   thinking: medium
-  #   description: 适合源码调研
+  litellm/deepseek-v4.1-flash:
+    thinking: medium
+    description: 支持视觉，适合结合截图排查问题、调研源码和追踪调用链
+  litellm/glm-5.4:
+    thinking: medium
+    description: 支持视觉，适合界面审查、代码审查和方案比较
