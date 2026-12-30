@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { StringEnum } from "@earendil-works/pi-ai";
 import { Type, type Static, type TObject } from "typebox";
@@ -24,13 +26,13 @@ export default function extension(pi: ExtensionAPI) {
   pi.on("session_shutdown", async () => { await state.shutdown(); });
 
   function tool<T extends TObject>(name: string, description: string, parameters: T,
-    run: (args: Static<T>, signal?: AbortSignal) => unknown) {
+    run: (args: Static<T>, signal: AbortSignal | undefined, cwd: string) => unknown) {
     pi.registerTool({
       name: `browser__${name}`, label: `Browser ${name}`, namespace, exposure: "codemode",
       description, parameters, outputSchema: Type.Unknown(),
-      async execute(_id, args, signal) {
+      async execute(_id, args, signal, _update, ctx) {
         signal?.throwIfAborted();
-        const result = await run(args, signal);
+        const result = await run(args, signal, ctx.cwd);
         const value = z.json().parse(result === undefined ? true : result);
         return { content: [{ type: "text", text: name }], structuredContent: value, details: undefined };
       },
@@ -59,8 +61,20 @@ export default function extension(pi: ExtensionAPI) {
     async (a, s) => (await actions(a.page, s)).type(a.selector, a.text));
   tool("press", "Press a key.", Type.Object({ page, key: StringEnum(keyNames) }),
     async (a, s) => (await actions(a.page, s)).press(a.key));
-  tool("screenshot", "PNG image block; optional clip in CSS pixels.", Type.Object({ page, clip }),
-    async (a, s) => (await actions(a.page, s)).screenshot(a.clip));
+  tool("screenshot", "Capture PNG. For batches use path and returnImage:false to return only file metadata (size in bytes).", Type.Object({
+    page, clip,
+    path: Type.Optional(Type.String({ minLength: 1, description: "PNG destination relative to session cwd or absolute. Creates parents and overwrites existing files." })),
+    returnImage: Type.Optional(Type.Boolean({ default: true, description: "Return an image block. If false, path is required." })),
+  }), async ({ page, clip, path, returnImage = true }, signal, cwd) => {
+    if (!returnImage && !path) throw Error("path is required when returnImage is false");
+    const image = await (await actions(page, signal)).screenshot(clip);
+    if (!path) return image;
+    const file = resolve(cwd, path);
+    const bytes = Buffer.from(image.data, "base64");
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    return returnImage ? image : { path: file, mimeType: image.mimeType, size: bytes.length };
+  });
   tool("console", "Recent console messages (default 20).", Type.Object({ page, limit }),
     async a => (await actions(a.page)).console(a.limit ?? 20));
   tool("network", "Recent request summaries (default 20).", Type.Object({ page, limit }),
