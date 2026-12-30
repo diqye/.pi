@@ -5,9 +5,15 @@ models:
     thinking: "off"
     description: 支持视觉，适合快速问答、图片识字和信息提取
 
-  litellm/deepseek-v4.1-flash:
+  litellm/workbuddy/deepseek-v4.1-flash:
     thinking: medium
-    description: 支持视觉，适合结合截图排查问题、调研源码和追踪调用链
-  litellm/glm-5.4:
+    description: 排查具体故障，结合日志追踪调用链，给出可验证的原因和最小修复建议
+  litellm/workbuddy/glm-5.4:
     thinking: medium
-    description: 支持视觉，适合界面审查、代码审查和方案比较
+    description: 审查跨模块改动，识别回归风险，比较方案的依赖和取舍
+  litellm/workbuddy/kimi-k3.2-flash:
+    thinking: "off"
+    description: 汇总多份文档或讨论记录，整理时间线，标出矛盾和待确认事项并注明出处
+  litellm/workbuddy/minimax-m4-highspeed:
+    thinking: "off"
+    description: 执行范围明确的代码检索和局部修改，如列出调用点、补充测试或按模板批量改写
