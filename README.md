@@ -1,3 +1,11 @@
+# Bun runtime
+
+本项目扩展用使用`Bun runtime` , 使用`Bun runtime`启动pi, 在`.zshrc` 下增加:
+```zsh
+pi() {
+  bun "$(whence -p pi)" "$@"
+}
+```
 # pi-config
 
 `~/.pi` 配置仓库。下面是这个配置解决的问题。
