@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import type { connect } from "./transport.js";
@@ -19,7 +20,9 @@ export const keyNames = Object.keys(keys) as (keyof typeof keys)[];
 export function page(call: Call, sessionId: string) {
   const logs: string[] = [];
   const network = new Map<string, { method: string; url: string; status?: number; error?: string }>();
+  let chooser: ((params: unknown) => void) | undefined;
   function receive(method: string, params: unknown) {
+    if (method === "Page.fileChooserOpened") chooser?.(params);
     if (method === "Runtime.consoleAPICalled") {
       const event = consoleEvent.parse(params);
       const args = event.args.map(a => a.description ?? JSON.stringify(a.value));
@@ -65,6 +68,37 @@ export function page(call: Call, sessionId: string) {
           await sleep(100, undefined, { signal });
         } while (Date.now() < end);
         throw Error(`Not found: ${selector}`);
+      },
+      async upload(files: string[], selector?: string, trigger?: string) {
+        if (!!selector === !!trigger) throw Error("Specify exactly one of selector or trigger");
+        for (const file of files) {
+          if (!(await stat(file)).isFile()) throw Error(`Not a file: ${file}`);
+        }
+        if (selector) {
+          const result = await send("Runtime.evaluate", { expression: element(selector) });
+          const { result: { objectId } } = z.object({ result: z.object({ objectId: z.string().optional() }) }).parse(result);
+          if (!objectId) throw Error("File input not found");
+          try {
+            await send("DOM.setFileInputFiles", { objectId, files });
+          } finally {
+            await call("Runtime.releaseObject", { objectId }, sessionId).catch(() => {});
+          }
+          return;
+        }
+        if (chooser) throw Error("File selection already in progress");
+        const opened = new Promise<unknown>(resolve => { chooser = resolve; });
+        const intercept = "Page.setInterceptFileChooserDialog";
+        try {
+          await send(intercept, { enabled: true });
+          await this.click(trigger!);
+          const event = await Promise.race([opened, sleep(10000, undefined, { signal, ref: false })]);
+          if (!event) throw Error("Timed out waiting for file chooser");
+          const { backendNodeId } = z.object({ backendNodeId: z.number() }).parse(event);
+          await send("DOM.setFileInputFiles", { backendNodeId, files });
+        } finally {
+          try { await call(intercept, { enabled: false }, sessionId); }
+          finally { chooser = undefined; }
+        }
       },
       async click(selector: string) {
         const coords = point.parse(await evaluate(`(() => {

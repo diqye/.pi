@@ -50,6 +50,10 @@ export default function extension(pi: ExtensionAPI) {
     async (a, s) => (await actions(a.page, s)).wait(a.selector, a.timeout ?? 10000));
   tool("evaluate", "Evaluate a JS expression; await promises and return JSON data.", Type.Object({ page, expression: Type.String() }),
     async (a, s) => (await actions(a.page, s)).evaluate(a.expression));
+  tool("upload", "Select local files only for a confirmed site and files; selection may immediately upload. Supply either selector (file input) or trigger (button to click instead of opening the native picker).", Type.Object({
+    page, selector: Type.Optional(selector), trigger: Type.Optional(selector),
+    files: Type.Array(Type.String({ pattern: "^/" }), { minItems: 1 }),
+  }), async (a, s) => (await actions(a.page, s)).upload(a.files, a.selector, a.trigger));
   tool("click", "Click element center.", Type.Object({ page, selector }),
     async (a, s) => (await actions(a.page, s)).click(a.selector));
   tool("type", "Focus and insert text.", Type.Object({ page, selector, text: Type.String() }),
