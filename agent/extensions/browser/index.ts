@@ -20,9 +20,8 @@ const clip = Type.Optional(Type.Object({
 }));
 
 export default function extension(pi: ExtensionAPI) {
-  let state: ReturnType<typeof session>;
-  pi.on("session_start", () => { state = session(); });
-  pi.on("session_shutdown", async () => { await state?.shutdown(); });
+  const state = session();
+  pi.on("session_shutdown", async () => { await state.shutdown(); });
 
   function tool<T extends TObject>(name: string, description: string, parameters: T,
     run: (args: Static<T>, signal?: AbortSignal) => unknown) {

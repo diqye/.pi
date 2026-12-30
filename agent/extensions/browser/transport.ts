@@ -1,11 +1,30 @@
 import { spawn } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 
-const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+function chromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  if (process.platform === "darwin") return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  for (const name of ["google-chrome", "chromium", "chromium-browser"]) {
+    const path = process.env.PATH?.split(":").map(dir => join(dir, name)).find(existsSync);
+    if (path) return path;
+  }
+  const cache = join(homedir(), ".cache/ms-playwright");
+  if (existsSync(cache)) {
+    const builds = readdirSync(cache).filter(name => /^chromium-\d+$/.test(name));
+    for (const build of builds.sort((a, b) => b.localeCompare(a, "en", { numeric: true }))) {
+      for (const dir of ["chrome-linux64", "chrome-linux"]) {
+        const path = join(cache, build, dir, "chrome");
+        if (existsSync(path)) return path;
+      }
+    }
+  }
+  throw Error("Chrome not found. Set CHROME_PATH to the browser executable.");
+}
 const profile = join(homedir(), "Library/Application Support/Google/Chrome");
 const endpoint = z.tuple([z.coerce.number().int().min(1).max(65535), z.string().regex(/^\/devtools\/browser(?:\/[\w-]+)?$/)]);
 const packet = z.object({
@@ -16,8 +35,10 @@ type Packet = z.infer<typeof packet>;
 export type Mode = "headless" | "existing";
 
 async function launch() {
+  const chrome = chromePath();
   const dir = await mkdtemp(join(tmpdir(), "pi-chrome-"));
-  const child = spawn(chrome, ["--headless", "--no-first-run", "--no-default-browser-check",
+  const sandboxFlags = process.env.CHROME_NO_SANDBOX === "1" ? ["--no-sandbox"] : [];
+  const child = spawn(chrome, ["--headless", ...sandboxFlags, "--no-first-run", "--no-default-browser-check",
     `--user-data-dir=${dir}`, "--remote-debugging-port=0", "about:blank"], { stdio: "ignore" });
   let stopped = false;
   const exit = new Promise<void>(resolve => child.once("close", () => { stopped = true; resolve(); }));
@@ -58,6 +79,9 @@ async function address(owned: Awaited<ReturnType<typeof launch>> | undefined, si
 }
 
 export async function connect(mode: Mode, lifetime: AbortSignal, event: (packet: Packet) => void) {
+  if (mode === "existing" && process.platform === "linux" && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) {
+    throw Error("No Linux display available. Use headless mode.");
+  }
   const owned = mode === "headless" ? await launch() : undefined;
   const signal = AbortSignal.any([lifetime, AbortSignal.timeout(60000)]);
   const pending = new Map<number, (response?: Packet) => void>();
