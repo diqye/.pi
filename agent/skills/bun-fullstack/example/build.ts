@@ -26,7 +26,7 @@ const result = await Bun.build({
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   // publicPath 必须 "./"（"/" 或 "/app/" 会让服务端按文件系统绝对路径找 chunk 直接崩）。
   // 浏览器侧需求不同：html 内嵌引用须是带 BASE_PATH 的绝对路径（"./chunk" 在深层路由
-  // /app/about 下会解析成 /app/about/chunk-xxx 导致 404），故构建后统一改写。
+  // /app/about/ 下会解析成 /app/about/chunk-xxx 导致 404），故构建后统一改写。
   // chunk 之间的 import 是模块相对，不受页面路由影响，无需处理。
   // 上 CDN 时把改写目标换成 CDN 域名即可，改写规则是唯一开关
   publicPath: "./",
