@@ -8,13 +8,13 @@ const entry = process.env.PI_ENTRY ?? join(homedir(), ".bun/bin/pi");
 
 function main() {
   if (!existsSync(entry)) throw Error(`pi entry not found: ${entry}. Set PI_ENTRY to the real pi executable.`);
-  // Shell environment wins; env.yaml only fills what is missing. An empty document parses as null.
+  // env.yaml wins over shell environment. An empty document parses as null.
   const data = existsSync(file) ? Bun.YAML.parse(readFileSync(file, "utf8")) : null;
   if (data !== null && typeof data !== "object") throw Error("env.yaml must be a mapping");
   const vars = (data ?? {}) as Record<string, unknown>;
   const env: Record<string, string> = {};
-  for (const [key, v] of Object.entries(vars)) env[key] = v === null ? "" : String(v);
   for (const [key, v] of Object.entries(process.env)) if (v !== undefined) env[key] = v;
+  for (const [key, v] of Object.entries(vars)) env[key] = v === null ? "" : String(v);
   process.execve!(process.execPath, [process.execPath, entry, ...process.argv.slice(2)], env);
 }
 
