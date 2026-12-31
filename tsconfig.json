@@ -7,8 +7,8 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "target": "esnext",
-    "types": ["node"]
+    "types": ["node", "bun-types"]
   },
-  "include": ["agent/**/*.ts"],
+  "include": ["agent/**/*.ts", "bin/**/*.ts"],
   "exclude": ["**/node_modules/**", "agent/skills/**"]
 }

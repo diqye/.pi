@@ -1,11 +1,18 @@
-# Bun runtime
+# Bun runtime 与环境变量
 
-本项目扩展用使用`Bun runtime` , 使用`Bun runtime`启动pi, 在`.zshrc` 下增加:
+本项目扩展使用 Bun runtime。`bin/pi.ts` 是 pi 的启动入口：读取 `agent/env.yaml` 补进环境变量（shell 里已有的优先），再用 `execve` 把自身替换为 `bun ~/.bun/bin/pi`，PID、TTY、参数不变。`PI_ENTRY` 可指向其他真实入口。
+
+在 `.zshrc` 里让 `pi` 走这个入口：
 ```zsh
-pi() {
-  bun "$(whence -p pi)" "$@"
-}
+alias pi='bun ~/.pi/bin/pi.ts'
 ```
+
+`agent/env.yaml` 不入库，本机放 `CHROME_PATH` 和凭据（见下文）。key 为环境变量名，值按 YAML 解析后转成字符串（空值转空串）：
+```yaml
+CHROME_PATH: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+SOME_API_KEY: "..."
+```
+修改后重启 pi 生效。`PI_ENTRY` 指向的文件不存在，或 env.yaml 根节点不是映射时，stderr 打印原因并以 1 退出，不启动 pi。
 # pi-config
 
 `~/.pi` 配置仓库。下面是这个配置解决的问题。
@@ -32,7 +39,7 @@ pi() {
 
 ## 凭据不进仓库
 
-`agent/auth.json`、`agent/models.json` 里全是 `$VAR` 引用，没有明文 key。换机器只在 shell 里导出对应环境变量，变量名从这两个文件的引用里读。
+`agent/auth.json`、`agent/models.json` 里全是 `$VAR` 引用，没有明文 key。真正的值在 `agent/env.yaml`（不入库），由 `bin/pi.ts` 启动时注入，变量名从这两个文件的引用里读。shell 里已有的同名变量优先，`.zshrc` 里对应的 `export` 可以删掉，避免两处不一致。
 
 ## 防止误改系统配置
 
@@ -72,5 +79,7 @@ schedule-prompt：cron 或 interval（如 5m / 2h）定时注入 prompt。进程
 ```bash
 git clone git@github.com:diqye/.pi.git ~/.pi && cd ~/.pi && bun install
 ```
+
+再创建 `agent/env.yaml`（`CHROME_PATH` 与凭据，不入库），并在 `.zshrc` 加上 `alias pi='bun ~/.pi/bin/pi.ts'`。
 
 扩展依赖统一装在仓库根，类型检查 `bunx tsc`。
