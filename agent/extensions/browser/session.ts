@@ -7,6 +7,7 @@ const detached = z.object({ sessionId: z.string() });
 const created = z.object({ targetId: z.string() });
 const attached = z.object({ sessionId: z.string() });
 const web = /^https?:\/\//i;
+const DEFAULT_VIEWPORT = { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false };
 
 async function browser(mode: Mode, chrome: string, signal: AbortSignal) {
   const pages = new Map<string, ReturnType<typeof page>>();
@@ -30,6 +31,8 @@ async function browser(mode: Mode, chrome: string, signal: AbortSignal) {
     const p = page(cdp.call, sessionId);
     pages.set(id, p);
     try {
+      // Only the isolated browser gets a fixed size; a real tab keeps the size the user gave it.
+      if (mode === "headless") await cdp.call("Emulation.setDeviceMetricsOverride", DEFAULT_VIEWPORT, sessionId);
       await Promise.all(["Page", "Runtime", "Network"].map(domain => cdp.call(`${domain}.enable`, {}, sessionId)));
     } catch (error) {
       pages.delete(id);

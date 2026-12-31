@@ -125,6 +125,10 @@ export function page(call: Call, sessionId: string) {
           await send("Input.dispatchKeyEvent", { type, code, key, text, windowsVirtualKeyCode: keys[code] });
         }
       },
+      async viewport(width: number, height: number, dpr: number) {
+        await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: dpr, mobile: false });
+        return { width, height, deviceScaleFactor: dpr };
+      },
       async screenshot(clip?: { x: number; y: number; width: number; height: number }) {
         const result = await send("Page.captureScreenshot", { format: "png", clip: clip && { ...clip, scale: 1 } });
         return { type: "image", mimeType: "image/png", data: z.object({ data: z.string() }).parse(result).data };

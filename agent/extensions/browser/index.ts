@@ -11,7 +11,7 @@ import { chromePath } from "./transport.js";
 const namespace = {
   name: "browser",
   description: "Debug web pages in isolated headless Chrome; existing Chrome only on explicit request.",
-  instructions: "Use open({url}) then wait({page:id,selector}) before interacting. For an explicitly requested existing Chrome tab, tabs({mode:'existing'}) then attach({page:id}). Never switch automatically. Use image(await tools.browser.screenshot({page:id})). Disconnect preserves existing tabs; close destroys a tab.",
+  instructions: "Use open({url}) then wait({page:id,selector}) before interacting. For an explicitly requested existing Chrome tab, tabs({mode:'existing'}) then attach({page:id}). Never switch automatically. Headless pages start at 1280x800; viewport({page,width,height,dpr}) changes that until disconnect. Use image(await tools.browser.screenshot({page:id})). Disconnect preserves existing tabs; close destroys a tab.",
 };
 const mode = Type.Optional(StringEnum(["headless", "existing"] as const));
 const url = Type.String({ pattern: "^https?://", description: "HTTP(S) URL" });
@@ -21,6 +21,7 @@ const limit = Type.Optional(Type.Integer({ minimum: 1, maximum: 200 }));
 const clip = Type.Optional(Type.Object({
   x: Type.Number(), y: Type.Number(), width: Type.Number({ minimum: 1 }), height: Type.Number({ minimum: 1 }),
 }));
+const dimension = Type.Integer({ minimum: 1, maximum: 10000 });
 
 export default function extension(pi: ExtensionAPI) {
   const chrome = chromePath();
@@ -63,6 +64,10 @@ export default function extension(pi: ExtensionAPI) {
     async (a, s) => (await actions(a.page, s)).type(a.selector, a.text));
   tool("press", "Press a key.", Type.Object({ page, key: StringEnum(keyNames) }),
     async (a, s) => (await actions(a.page, s)).press(a.key));
+  tool("viewport", "Emulate a viewport size for the page until disconnect. Headless pages start at 1280x800.", Type.Object({
+    page, width: dimension, height: dimension,
+    dpr: Type.Optional(Type.Number({ minimum: 0.25, maximum: 5, description: "Device pixel ratio, default 1" })),
+  }), async (a, s) => (await actions(a.page, s)).viewport(a.width, a.height, a.dpr ?? 1));
   tool("screenshot", "Capture PNG. For batches use path and returnImage:false to return only file metadata (size in bytes).", Type.Object({
     page, clip,
     path: Type.Optional(Type.String({ minLength: 1, description: "PNG destination relative to session cwd or absolute. Creates parents and overwrites existing files." })),
