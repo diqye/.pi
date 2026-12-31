@@ -179,13 +179,13 @@ export default function schedulePromptExtension(pi: ExtensionAPI) {
       }
       const stop = /^stop\s+(\S+)$/.exec(input);
       if (stop) {
-        const ok = remove(stop[1]);
-        return ctx.ui.notify((ok ? "Removed " : "Job not found: ") + stop[1], ok ? "info" : "warning");
+        const ok = remove(stop[1]!);
+        return ctx.ui.notify((ok ? "Removed " : "Job not found: ") + stop[1]!, ok ? "info" : "warning");
       }
       const match = /^(\S+)\s+([\s\S]+)$/.exec(input);
-      const ms = match && parseInterval(match[1]);
+      const ms = match && parseInterval(match[1]!);
       if (!match || !ms) return ctx.ui.notify("/loop <1s–2147483s, units s/m/h> <prompt> | stop <id> | clear", "warning");
-      ctx.ui.notify(add({ interval: match[1], ms }, match[2]), "info");
+      ctx.ui.notify(add({ interval: match[1]!, ms }, match[2]!), "info");
     },
   });
 

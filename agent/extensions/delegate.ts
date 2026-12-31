@@ -52,11 +52,12 @@ export default function (pi: ExtensionAPI) {
     async execute(_id, args: Static<typeof parameters>, signal, _update, ctx) {
       signal?.throwIfAborted();
       const id = args.model;
-      if (!Object.hasOwn(models, id)) throw new Error(`Model not allowed: ${id}`);
+      const config = Object.hasOwn(models, id) ? models[id] : undefined;
+      if (!config) throw new Error(`Model not allowed: ${id}`);
       const slash = id.indexOf("/");
       const model = ctx.modelRegistry.find(id.slice(0, slash), id.slice(slash + 1));
       if (!model) throw new Error(`Model not found: ${id}`);
-      const thinkingLevel = args.thinking ?? models[id].thinking;
+      const thinkingLevel = args.thinking ?? config.thinking;
       const supported = getSupportedThinkingLevels(model);
       if (!supported.includes(thinkingLevel)) throw new Error(`${id} supports thinking: ${supported.join(", ")}`);
       const tools = (args.tools ?? []).map(name => childTool(ctx, name));

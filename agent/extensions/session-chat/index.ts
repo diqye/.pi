@@ -264,7 +264,7 @@ export default function sessionChatExtension(pi: ExtensionAPI) {
       return p ? { ok: true, peer: p } : { ok: false, error: `No peer with pid=${input}` };
     }
     const hits = [...peers.values()].filter((p) => p.name === input);
-    if (hits.length === 1) return { ok: true, peer: hits[0] };
+    if (hits.length === 1) return { ok: true, peer: hits[0]! };
     if (hits.length === 0) return { ok: false, error: `No peer named "${input}".\n${peerListText()}` };
     return {
       ok: false,
