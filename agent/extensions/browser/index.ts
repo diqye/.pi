@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { StringEnum } from "@earendil-works/pi-ai";
 import { Type, type Static, type TObject } from "typebox";
@@ -11,7 +12,7 @@ import { chromePath } from "./transport.js";
 const namespace = {
   name: "browser",
   description: "Debug web pages in isolated headless Chrome; existing Chrome only on explicit request.",
-  instructions: "Use open({url}) then wait({page:id,selector}) before interacting. For an explicitly requested existing Chrome tab, tabs({mode:'existing'}) then attach({page:id}). Never switch automatically. Headless pages start at 1280x800; viewport({page,width,height,dpr}) changes that until disconnect. Use image(await tools.browser.screenshot({page:id})). Disconnect preserves existing tabs; close destroys a tab.",
+  instructions: "Use open({url}) then wait({page:id,selector}) before interacting. For an explicitly requested existing Chrome tab, tabs({mode:'existing'}) then attach({page:id}). Never switch automatically. Headless pages start at 1280x800; viewport({page,width,height,dpr}) changes that until disconnect. Pull text and data with evaluate; screenshot only to judge rendering, then image(await tools.read({path})). Disconnect preserves existing tabs; close destroys a tab.",
 };
 const mode = Type.Optional(StringEnum(["headless", "existing"] as const));
 const url = Type.String({ pattern: "^https?://", description: "HTTP(S) URL" });
@@ -26,6 +27,7 @@ const dimension = Type.Integer({ minimum: 1, maximum: 10000 });
 export default function extension(pi: ExtensionAPI) {
   const chrome = chromePath();
   const state = session(chrome);
+  let shots = 0;
   pi.on("session_shutdown", async () => { await state.shutdown(); });
 
   function tool<T extends TObject>(name: string, description: string, parameters: T,
@@ -68,19 +70,16 @@ export default function extension(pi: ExtensionAPI) {
     page, width: dimension, height: dimension,
     dpr: Type.Optional(Type.Number({ minimum: 0.25, maximum: 5, description: "Device pixel ratio, default 1" })),
   }), async (a, s) => (await actions(a.page, s)).viewport(a.width, a.height, a.dpr ?? 1));
-  tool("screenshot", "Capture PNG. For batches use path and returnImage:false to return only file metadata (size in bytes).", Type.Object({
+  tool("screenshot", "Save the page as PNG and return {path, mimeType, size, width, height}. Show it with image(await tools.read({path})).", Type.Object({
     page, clip,
-    path: Type.Optional(Type.String({ minLength: 1, description: "PNG destination relative to session cwd or absolute. Creates parents and overwrites existing files." })),
-    returnImage: Type.Optional(Type.Boolean({ default: true, description: "Return an image block. If false, path is required." })),
-  }), async ({ page, clip, path, returnImage = true }, signal, cwd) => {
-    if (!returnImage && !path) throw Error("path is required when returnImage is false");
-    const image = await (await actions(page, signal)).screenshot(clip);
-    if (!path) return image;
-    const file = resolve(cwd, path);
-    const bytes = Buffer.from(image.data, "base64");
+    path: Type.Optional(Type.String({ minLength: 1, description: "PNG destination relative to session cwd or absolute. Default: a file under the OS temp dir. Creates parents and overwrites existing files." })),
+  }), async ({ page, clip, path }, signal, cwd) => {
+    const bytes = await (await actions(page, signal)).screenshot(clip);
+    const file = path ? resolve(cwd, path) : join(tmpdir(), "pi-browser", `${Date.now().toString(36)}-${++shots}.png`);
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, bytes);
-    return returnImage ? image : { path: file, mimeType: image.mimeType, size: bytes.length };
+    // PNG IHDR: width and height follow the 8-byte signature and the 4+4-byte chunk header.
+    return { path: file, mimeType: "image/png", size: bytes.length, width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
   });
   tool("console", "Recent console messages (default 20).", Type.Object({ page, limit }),
     async a => (await actions(a.page)).console(a.limit ?? 20));

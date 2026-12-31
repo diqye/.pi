@@ -131,7 +131,7 @@ export function page(call: Call, sessionId: string) {
       },
       async screenshot(clip?: { x: number; y: number; width: number; height: number }) {
         const result = await send("Page.captureScreenshot", { format: "png", clip: clip && { ...clip, scale: 1 } });
-        return { type: "image", mimeType: "image/png", data: z.object({ data: z.string() }).parse(result).data };
+        return Buffer.from(z.object({ data: z.string() }).parse(result).data, "base64");
       },
       console: (limit: number) => logs.slice(-limit),
       network: (limit: number) => Array.from(network.values()).slice(-limit),
