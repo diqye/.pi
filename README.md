@@ -82,4 +82,4 @@ git clone git@github.com:diqye/.pi.git ~/.pi && cd ~/.pi && bun install
 
 再创建 `agent/env.yaml`（`CHROME_PATH` 与凭据，不入库），并在 `.zshrc` 加上 `alias pi='bun ~/.pi/bin/pi.ts'`。
 
-扩展依赖统一装在仓库根，类型检查 `bunx tsc`。
+扩展依赖统一装在仓库根，类型检查 `bun check`（需 Bun ≥ 1.4.3）。

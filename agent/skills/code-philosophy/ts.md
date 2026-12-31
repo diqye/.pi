@@ -9,8 +9,8 @@
 
 ## Verification Loop
 
-- **Every change must pass both checks**: `bunx tsc --noEmit` (project tsconfig, strict) AND an actual run. Type check alone can miss runtime/protocol issues; running alone misses type regressions
-- Run `tsc` without passing file names — passing a file makes tsc ignore the project tsconfig and fall back to ES5 defaults, producing false errors
+- **Every change must pass both checks**: `bun check` (project tsconfig, strict; Bun ≥ 1.4.3, else `bunx tsc --noEmit`) AND an actual run. Type check alone can miss runtime/protocol issues; running alone misses type regressions
+- `bun check` bare covers the whole project; `bun check <path>` keeps the project tsconfig and checks only that scope plus imports. `tsc` is the opposite: a file argument makes it ignore tsconfig and fall back to ES5 defaults, producing false errors
 
 ## TypeScript
 

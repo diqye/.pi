@@ -3,7 +3,7 @@
     "dev": "bun --hot src/index.ts",
     "build": "bun build.ts",
     "start": "cd dist && NODE_ENV=production bun index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@diqye/gpress": "^0.1.1",
