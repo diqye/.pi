@@ -211,7 +211,7 @@
 				"sessionAffinityFormat": "openrouter"
 			},
 			"headers": {
-				"x-api-key": "$half_pencil_KSYUN_API_KEY"
+				"x-api-key": "$HALF_PENCIL_PI_KSYUN_API_KEY"
 			},
 			"models": [
 				{

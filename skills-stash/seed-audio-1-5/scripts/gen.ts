@@ -470,7 +470,7 @@ const HELP = `Seed-Audio-1.5 生成脚本（同步接口，最长可生成 6 分
   --dry-run                       只打印请求体，不调用接口
   -h, --help
 
-密钥取自环境变量 half_pencil_ARK_API_KEY（回退 ARK_API_KEY），脚本不会打印它。`;
+密钥取自环境变量 HALF_PENCIL_PI_ARK_API_KEY（回退 ARK_API_KEY），脚本不会打印它。`;
 
 async function main(): Promise<void> {
   let values: Record<string, unknown>;
@@ -534,8 +534,8 @@ async function main(): Promise<void> {
       return;
     }
 
-    const apiKey = process.env.half_pencil_ARK_API_KEY ?? process.env.ARK_API_KEY;
-    if (!apiKey) fail("未设置环境变量 half_pencil_ARK_API_KEY");
+    const apiKey = process.env.HALF_PENCIL_PI_ARK_API_KEY ?? process.env.ARK_API_KEY;
+    if (!apiKey) fail("未设置环境变量 HALF_PENCIL_PI_ARK_API_KEY");
 
     console.error(`请求中：${task.kind} 任务，同步接口最长 ${timeoutSec}s …`);
     const response = await fetch(ENDPOINT, {

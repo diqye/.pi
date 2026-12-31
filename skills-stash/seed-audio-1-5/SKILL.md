@@ -1,6 +1,6 @@
 ---
 name: seed-audio-1-5
-description: 写 Seed-Audio-1.5（火山方舟音频生成模型）的声音提示词并直接生成音频。用户要配音、旁白、广告音频、广播剧、有声书、播客、纯音乐或环境音、给视频配音配乐、音频分轨、视频翻配时使用；也用于把简略声音需求、已有台词或画面脚本改写成可执行的提示词。生成走 scripts/gen.ts，需要环境变量 half_pencil_ARK_API_KEY。
+description: 写 Seed-Audio-1.5（火山方舟音频生成模型）的声音提示词并直接生成音频。用户要配音、旁白、广告音频、广播剧、有声书、播客、纯音乐或环境音、给视频配音配乐、音频分轨、视频翻配时使用；也用于把简略声音需求、已有台词或画面脚本改写成可执行的提示词。生成走 scripts/gen.ts，需要环境变量 HALF_PENCIL_PI_ARK_API_KEY。
 metadata:
   source: seed-audio-1-5-pe 0.0.2 (vendored) + 官方 API 文档
 ---
@@ -115,5 +115,5 @@ bun <skill>/scripts/gen.ts --prompt-file prompt.txt --dry-run
 - 视频素材只接受公网 HTTP(S) 或 `tos://` 地址，不支持本地文件；音频和图片可以用本地文件（自动转 Base64，参考音频 ≤15 MB，分轨音频 ≤90 MB，图片 ≤10 MB，请求体 ≤128 MB）。
 - 账号需在方舟开通 `doubao-seed-audio-1-5-261128`，否则返回 `ModelNotOpen`。
 - 限流：RPM 120，并发 5。
-- 密钥取自 `half_pencil_ARK_API_KEY`（回退 `ARK_API_KEY`），脚本不会打印它。
+- 密钥取自 `HALF_PENCIL_PI_ARK_API_KEY`（回退 `ARK_API_KEY`），脚本不会打印它。
 - 脚本只依赖 zod，Bun 运行时会从本地缓存自动解析，skill 目录里不需要 `node_modules`。

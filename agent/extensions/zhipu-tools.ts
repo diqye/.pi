@@ -4,7 +4,7 @@
  * 替代原 zhipu-web-search-sse MCP（web_search）：
  * - web_search：智谱 Web Search API（search_pro），补实时信息
  *
- * - 凭证：环境变量 half_pencil_ZHIPU_API_KEY（auth.json 的 zai-coding-cn 条目引用同一变量）
+ * - 凭证：环境变量 HALF_PENCIL_PI_ZHIPU_API_KEY（auth.json 的 zai-coding-cn 条目引用同一变量）
  * - codemode exposure：注册即始终可调（codemode 脚本），不进活跃集，无需 /tools 开启
  * - 所有失败（缺凭证 / 网络 / 超时）返回结构化错误文本
  *   而非抛异常，LLM 理解原因后自行决定：换参数重试 / 转告用户 / 放弃
@@ -22,7 +22,7 @@ const WEB_SEARCH = "web_search";
 // ---------- 凭证 ----------
 
 const NO_KEY_HINT =
-	"ERROR: half_pencil_ZHIPU_API_KEY not set. Export it in your shell profile, then restart pi and retry.";
+	"ERROR: HALF_PENCIL_PI_ZHIPU_API_KEY not set. Export it in your shell profile, then restart pi and retry.";
 
 // ---------- HTTP ----------
 
@@ -99,7 +99,7 @@ export default function zhipuToolsExtension(pi: ExtensionAPI) {
 			),
 		}),
 		async execute(_toolCallId, params) {
-			const key = process.env.half_pencil_ZHIPU_API_KEY;
+			const key = process.env.HALF_PENCIL_PI_ZHIPU_API_KEY;
 			if (!key) return fail(NO_KEY_HINT);
 
 			const r = await zhipuPost(
