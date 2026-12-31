@@ -1,10 +1,24 @@
 # Bun runtime 与环境变量
 
-本项目扩展使用 Bun runtime。`bin/pi.ts` 是 pi 的启动入口：读取 `agent/env.yaml` 补进环境变量（shell 里已有的优先），再用 `execve` 把自身替换为 `bun ~/.bun/bin/pi`，PID、TTY、参数不变。`PI_ENTRY` 可指向其他真实入口。
+本项目扩展使用 Bun runtime。`bin/pi.ts` 是 pi 的启动入口：读取 `agent/env.yaml` 覆盖进环境变量（同名时 env.yaml 胜出，覆盖 shell 的值），再用 `execve` 把自身替换为 `bun ~/.bun/bin/pi`，PID、TTY、参数不变。`PI_ENTRY` 可指向其他真实入口。
+
+## 给 pi 改变量的三层入口
+
+优先级从高到低：`env.yaml` > shell > 当前目录 `.env`。
+
+| 用法 | 生效方式 | 适合 |
+|---|---|---|
+| `agent/env.yaml` | 启动器覆盖进环境（同名胜出） | 常驻配置、凭据 |
+| shell `VAR=val pi` / `export` | 启动器原样继承 | 临时调试 |
+| 当前目录 `.env` | 第二跳 bun 自动读取（后者不覆盖已有同名变量） | 项目级临时改变量 |
+
+启动器自己那一跳带 `--no-env-file`，只跳过 `.env` 以免项目变量影响启动器配置；`execve` 换上的第二跳 bun 不阻止 `.env`，这就是给 pi 传项目级变量的入口。
+
+注意 `PI_CODING_AGENT_DIR`、`PI_CODING_AGENT_SESSION_DIR` 这类变量不该出现在项目 `.env` 里：一旦存在就会把 pi 的 agent 目录切走，全局扩展、技能、凭据全部消失。确需指定时在 shell 或 `env.yaml` 里设。
 
 在 `.zshrc` 里让 `pi` 走这个入口：
 ```zsh
-alias pi='bun ~/.pi/bin/pi.ts'
+alias pi='bun --no-env-file ~/.pi/bin/pi.ts'
 ```
 
 `agent/env.yaml` 不入库，本机放 `CHROME_PATH` 和凭据（见下文）。key 为环境变量名，值按 YAML 解析后转成字符串（空值转空串）：
@@ -39,7 +53,7 @@ SOME_API_KEY: "..."
 
 ## 凭据不进仓库
 
-`agent/auth.json`、`agent/models.json` 里全是 `$VAR` 引用，没有明文 key。真正的值在 `agent/env.yaml`（不入库），由 `bin/pi.ts` 启动时注入，变量名从这两个文件的引用里读。shell 里已有的同名变量优先，`.zshrc` 里对应的 `export` 可以删掉，避免两处不一致。
+`agent/auth.json`、`agent/models.json` 里全是 `$VAR` 引用，没有明文 key。真正的值在 `agent/env.yaml`（不入库），由 `bin/pi.ts` 启动时注入，变量名从这两个文件的引用里读。`env.yaml` 覆盖 shell 同名的 `export`，后者可以删掉，避免两处不一致。
 
 ## 防止误改系统配置
 
@@ -80,6 +94,6 @@ schedule-prompt：cron 或 interval（如 5m / 2h）定时注入 prompt。进程
 git clone git@github.com:diqye/.pi.git ~/.pi && cd ~/.pi && bun install
 ```
 
-再创建 `agent/env.yaml`（`CHROME_PATH` 与凭据，不入库），并在 `.zshrc` 加上 `alias pi='bun ~/.pi/bin/pi.ts'`。
+再创建 `agent/env.yaml`（`CHROME_PATH` 与凭据，不入库），并在 `.zshrc` 加上 `alias pi='bun --no-env-file ~/.pi/bin/pi.ts'`。
 
 扩展依赖统一装在仓库根，类型检查 `bun check`（需 Bun ≥ 1.4.3）。
