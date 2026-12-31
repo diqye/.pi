@@ -16,7 +16,7 @@ pi() {
 
 ## 网页调试
 
-在 codemode 中用 `api("browser")` 查看接口。默认按需启动独立的无头 Chrome，跨调用复用页面，会话结束时清理临时目录。无需启用 Chrome DevTools MCP。
+在 codemode 中用 `api("browser")` 查看接口。默认按需启动独立的无头 Chrome，跨调用复用页面，会话结束时清理临时目录。无需启用 Chrome DevTools MCP。Chrome 按 `CHROME_PATH` → 系统默认安装位置（macOS 应用目录、Linux PATH 与 Playwright 缓存）查找；找不到时不注册 browser 工具，启动时在 [Extension issues] 显示原因。
 
 需要已有标签页或登录状态时，先在 Chrome 的 `chrome://inspect/#remote-debugging` 开启远程调试。用 `tools.browser.tabs({mode: "existing"})` 请求授权并列出网页，再用 `attach` 选定页面。`disconnect({mode: "existing"})` 只断开连接，`close` 会关闭标签页。当前使用 macOS 的 Chrome 默认安装位置和用户目录。
 

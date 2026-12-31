@@ -6,23 +6,30 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 
-function chromePath() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-  if (process.platform === "darwin") return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-  for (const name of ["google-chrome", "chromium", "chromium-browser"]) {
-    const path = process.env.PATH?.split(":").map(dir => join(dir, name)).find(existsSync);
-    if (path) return path;
+function defaults(): string[] {
+  if (process.platform === "darwin") {
+    return ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      join(homedir(), "Applications/Google Chrome.app/Contents/MacOS/Google Chrome")];
   }
+  if (process.platform !== "linux") return [];
   const cache = join(homedir(), ".cache/ms-playwright");
-  if (existsSync(cache)) {
-    const builds = readdirSync(cache).filter(name => /^chromium-\d+$/.test(name));
-    for (const build of builds.sort((a, b) => b.localeCompare(a, "en", { numeric: true }))) {
-      for (const dir of ["chrome-linux64", "chrome-linux"]) {
-        const path = join(cache, build, dir, "chrome");
-        if (existsSync(path)) return path;
-      }
-    }
+  const builds = existsSync(cache) ? readdirSync(cache).filter(name => /^chromium-\d+$/.test(name)) : [];
+  builds.sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
+  return [
+    ...(process.env.PATH?.split(":") ?? []).flatMap(dir => ["google-chrome", "chromium", "chromium-browser"].map(name => join(dir, name))),
+    ...builds.flatMap(build => ["chrome-linux64", "chrome-linux"].map(dir => join(cache, build, dir, "chrome"))),
+  ];
+}
+
+// Called at extension load so a missing Chrome only skips tool registration.
+export function chromePath() {
+  const env = process.env.CHROME_PATH;
+  if (env) {
+    if (!existsSync(env)) throw Error(`CHROME_PATH points to a missing file: ${env}`);
+    return env;
   }
+  const path = defaults().find(existsSync);
+  if (path) return path;
   throw Error("Chrome not found. Set CHROME_PATH to the browser executable.");
 }
 const profile = join(homedir(), "Library/Application Support/Google/Chrome");
@@ -34,8 +41,7 @@ const packet = z.object({
 type Packet = z.infer<typeof packet>;
 export type Mode = "headless" | "existing";
 
-async function launch() {
-  const chrome = chromePath();
+async function launch(chrome: string) {
   const dir = await mkdtemp(join(tmpdir(), "pi-chrome-"));
   const sandboxFlags = process.env.CHROME_NO_SANDBOX === "1" ? ["--no-sandbox"] : [];
   const child = spawn(chrome, ["--headless", ...sandboxFlags, "--no-first-run", "--no-default-browser-check",
@@ -78,11 +84,11 @@ async function address(owned: Awaited<ReturnType<typeof launch>> | undefined, si
   }
 }
 
-export async function connect(mode: Mode, lifetime: AbortSignal, event: (packet: Packet) => void) {
+export async function connect(mode: Mode, chrome: string, lifetime: AbortSignal, event: (packet: Packet) => void) {
   if (mode === "existing" && process.platform === "linux" && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) {
     throw Error("No Linux display available. Use headless mode.");
   }
-  const owned = mode === "headless" ? await launch() : undefined;
+  const owned = mode === "headless" ? await launch(chrome) : undefined;
   const signal = AbortSignal.any([lifetime, AbortSignal.timeout(60000)]);
   const pending = new Map<number, (response?: Packet) => void>();
   let id = 0;

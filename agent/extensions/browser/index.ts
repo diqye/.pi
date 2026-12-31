@@ -6,6 +6,7 @@ import { Type, type Static, type TObject } from "typebox";
 import { z } from "zod";
 import { keyNames } from "./page.js";
 import { session } from "./session.js";
+import { chromePath } from "./transport.js";
 
 const namespace = {
   name: "browser",
@@ -22,7 +23,8 @@ const clip = Type.Optional(Type.Object({
 }));
 
 export default function extension(pi: ExtensionAPI) {
-  const state = session();
+  const chrome = chromePath();
+  const state = session(chrome);
   pi.on("session_shutdown", async () => { await state.shutdown(); });
 
   function tool<T extends TObject>(name: string, description: string, parameters: T,

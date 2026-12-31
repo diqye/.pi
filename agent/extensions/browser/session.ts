@@ -8,10 +8,10 @@ const created = z.object({ targetId: z.string() });
 const attached = z.object({ sessionId: z.string() });
 const web = /^https?:\/\//i;
 
-async function browser(mode: Mode, signal: AbortSignal) {
+async function browser(mode: Mode, chrome: string, signal: AbortSignal) {
   const pages = new Map<string, ReturnType<typeof page>>();
   const pending = new Map<string, Promise<void>>();
-  const cdp = await connect(mode, signal, ({ sessionId, method, params }) => {
+  const cdp = await connect(mode, chrome, signal, ({ sessionId, method, params }) => {
     if (method === "Target.detachedFromTarget") {
       const id = detached.parse(params).sessionId;
       for (const [key, p] of pages) if (p.sessionId === id) pages.delete(key);
@@ -81,7 +81,7 @@ async function browser(mode: Mode, signal: AbortSignal) {
   };
 }
 
-export function session() {
+export function session(chrome: string) {
   const slots = new Map<Mode, { stop: AbortController; ready: ReturnType<typeof browser> }>();
   async function get(mode: Mode, start: boolean) {
     const current = slots.get(mode);
@@ -93,7 +93,7 @@ export function session() {
     }
     if (!start) throw Error("No connection; use open or tabs first");
     const stop = new AbortController();
-    const ready = browser(mode, stop.signal);
+    const ready = browser(mode, chrome, stop.signal);
     slots.set(mode, { stop, ready });
     try { return await ready; }
     catch (error) {
