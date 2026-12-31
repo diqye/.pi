@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { StringEnum } from "@earendil-works/pi-ai";
-import { Type, type Static, type TObject } from "typebox";
+import { Type, type TObject } from "typebox";
+import type { Static } from "@earendil-works/pi-schema";
 import { z } from "zod";
 import { keyNames } from "./page.js";
 import { session } from "./session.js";
@@ -37,7 +38,8 @@ export default function extension(pi: ExtensionAPI) {
       description, parameters, outputSchema: Type.Unknown(),
       async execute(_id, args, signal, _update, ctx) {
         signal?.throwIfAborted();
-        const result = await run(args, signal, ctx.cwd);
+        // pi validates args against the schema at run time; the cast only switches typebox's Static for pi-schema's.
+        const result = await run(args as Static<T>, signal, ctx.cwd);
         const value = z.json().parse(result === undefined ? true : result);
         return { content: [{ type: "text", text: name }], structuredContent: value, details: undefined };
       },

@@ -3,6 +3,7 @@ import { getSupportedThinkingLevels, StringEnum } from "@earendil-works/pi-ai";
 import { getAgentDir, type ExtensionAPI, type ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Static } from "@earendil-works/pi-schema";
 import { Type } from "typebox";
 import { parse } from "yaml";
 import { z } from "zod";
@@ -34,19 +35,21 @@ export default function (pi: ExtensionAPI) {
   const entries = Object.entries(models);
   if (!entries.length) return;
   const description = "Delegate independent work to a fresh context. Only final text returns.";
+  // pi 1.12 StringEnum is a pi-schema Schema, which typebox's Static cannot read; annotate args explicitly.
+  const parameters = Type.Object({
+    task: Type.String({ minLength: 1, description: "Self-contained task; no parent history or project instructions." }),
+    model: StringEnum(Object.keys(models)),
+    thinking: Type.Optional(StringEnum(levels)),
+    tools: Type.Optional(Type.Array(Type.String(), { uniqueItems: true, description: "Callable tool names; omitted means no tools." })),
+  });
   pi.registerTool({
     name: "delegate",
     label: "Delegate",
     namespace: { name: "delegate", description },
     exposure: "codemode",
     description: [description, ...entries.map(([id, m]) => `${id} (${m.thinking}): ${m.description}`)].join("\n"),
-    parameters: Type.Object({
-      task: Type.String({ minLength: 1, description: "Self-contained task; no parent history or project instructions." }),
-      model: StringEnum(Object.keys(models)),
-      thinking: Type.Optional(StringEnum(levels)),
-      tools: Type.Optional(Type.Array(Type.String(), { uniqueItems: true, description: "Callable tool names; omitted means no tools." })),
-    }),
-    async execute(_id, args, signal, _update, ctx) {
+    parameters,
+    async execute(_id, args: Static<typeof parameters>, signal, _update, ctx) {
       signal?.throwIfAborted();
       const id = args.model;
       if (!Object.hasOwn(models, id)) throw new Error(`Model not allowed: ${id}`);
