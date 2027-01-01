@@ -17,11 +17,20 @@ const keys = {
 };
 export const keyNames = Object.keys(keys) as (keyof typeof keys)[];
 
-export function page(call: Call, sessionId: string) {
+const nativeDialog = z.object({ type: z.string(), message: z.string(), defaultPrompt: z.string().optional() });
+export class DialogOpen extends Error {}
+
+export function page(call: Call, sessionId: string, id: string) {
+  let blocked = new AbortController();
   const logs: string[] = [];
   const network = new Map<string, { method: string; url: string; status?: number; error?: string }>();
   let chooser: ((params: unknown) => void) | undefined;
   function receive(method: string, params: unknown) {
+    if (method === "Page.javascriptDialogOpening") {
+      const info = nativeDialog.parse(params);
+      blocked.abort(new DialogOpen(`Native dialog on ${id}: ${JSON.stringify(info)}. Use browser.dialog({page: '${id}', accept: boolean}). Check page state before retrying.`));
+    }
+    if (method === "Page.javascriptDialogClosed") blocked = new AbortController();
     if (method === "Page.fileChooserOpened") chooser?.(params);
     if (method === "Runtime.consoleAPICalled") {
       const event = consoleEvent.parse(params);
@@ -45,7 +54,12 @@ export function page(call: Call, sessionId: string) {
       if (row) row.error = item.errorText;
     }
   }
-  function actions(signal?: AbortSignal) {
+  function actions(cancel?: AbortSignal) {
+    const signal = cancel ? AbortSignal.any([cancel, blocked.signal]) : blocked.signal;
+    async function pause(ms: number) {
+      try { await sleep(ms, undefined, { signal }); }
+      catch (error) { signal.throwIfAborted(); throw error; }
+    }
     const send = (method: string, params?: object) => call(method, params, sessionId, signal);
     async function evaluate(expression: string) {
       const { result, exceptionDetails } = evaluation.parse(await send("Runtime.evaluate", {
@@ -57,6 +71,9 @@ export function page(call: Call, sessionId: string) {
     const element = (selector: string) => `document.querySelector(${JSON.stringify(selector)})`;
     return {
       evaluate,
+      async dialog(accept: boolean, promptText?: string) {
+        await call("Page.handleJavaScriptDialog", { accept, promptText }, sessionId, cancel);
+      },
       async navigate(url: string) {
         const result = z.object({ errorText: z.string().optional() }).parse(await send("Page.navigate", { url }));
         if (result.errorText) throw Error(result.errorText);
@@ -65,7 +82,7 @@ export function page(call: Call, sessionId: string) {
         const end = Date.now() + timeout;
         do {
           if (await evaluate(`!!${element(selector)}`)) return;
-          await sleep(100, undefined, { signal });
+          await pause(100);
         } while (Date.now() < end);
         throw Error(`Not found: ${selector}`);
       },
@@ -91,7 +108,7 @@ export function page(call: Call, sessionId: string) {
         try {
           await send(intercept, { enabled: true });
           await this.click(trigger!);
-          const event = await Promise.race([opened, sleep(10000, undefined, { signal, ref: false })]);
+          const event = await Promise.race([opened, pause(10000)]);
           if (!event) throw Error("Timed out waiting for file chooser");
           const { backendNodeId } = z.object({ backendNodeId: z.number() }).parse(event);
           await send("DOM.setFileInputFiles", { backendNodeId, files });

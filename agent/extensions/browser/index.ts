@@ -46,6 +46,9 @@ export default function extension(pi: ExtensionAPI) {
     });
   }
   const actions = async (id: string, signal?: AbortSignal) => (await state.existing(id)).actions(id, signal);
+  tool("dialog", "Answer a native dialog. For beforeunload, true leaves and may discard changes; false stays. promptText is for prompts only.",
+    Type.Object({ page, accept: Type.Boolean(), promptText: Type.Optional(Type.String()) }),
+    async (a, s) => (await actions(a.page, s)).dialog(a.accept, a.promptText));
   tool("open", "Create a tab. Defaults to isolated headless. Returns {id}.", Type.Object({ url, mode }),
     async (a, s) => (await state.start(a.mode ?? "headless")).open(a.url, s));
   tool("tabs", "List web pages: id, url, title. Defaults to headless.", Type.Object({ mode }),

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { page } from "./page.js";
+import { DialogOpen, page } from "./page.js";
 import { connect, type Mode } from "./transport.js";
 
 const target = z.object({ type: z.string(), targetId: z.string(), url: z.string(), title: z.string() });
@@ -28,7 +28,7 @@ async function browser(mode: Mode, chrome: string, signal: AbortSignal) {
   }
   async function bind(id: string, targetId: string) {
     const { sessionId } = attached.parse(await cdp.call("Target.attachToTarget", { targetId, flatten: true }));
-    const p = page(cdp.call, sessionId);
+    const p = page(cdp.call, sessionId, id);
     pages.set(id, p);
     try {
       // Only the isolated browser gets a fixed size; a real tab keeps the size the user gave it.
@@ -61,6 +61,7 @@ async function browser(mode: Mode, chrome: string, signal: AbortSignal) {
         await p.actions(cancel).navigate(url);
         return { id };
       } catch (error) {
+        if (error instanceof DialogOpen) throw error;
         await cdp.call("Target.closeTarget", { targetId }).catch(() => {});
         throw error;
       }
