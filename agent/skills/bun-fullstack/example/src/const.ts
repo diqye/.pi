@@ -3,7 +3,7 @@ import { z } from "zod"
 // 应用挂载前缀（反向代理挂在 /app 下）：
 // 浏览器侧所有引用（路由/接口/资产）带前缀；服务端统一剥掉后路由，代理剥或不剥前缀都能工作
 // 唯一读取点，跟 .env 同步；改值后必须重新 build（前端 bundle 编译期固化）
-export const BASE_PATH: string = process.env.APP_BASE_PATH ?? "/app"
+export const BASE_PATH: string = process.env.APP_BASE_PATH ?? ""
 
 // 唯一定义点。数据流向约定：
 //   请求：前端构造 z.input → 后端 parse 后拿 z.output

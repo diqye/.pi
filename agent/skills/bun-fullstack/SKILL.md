@@ -5,7 +5,7 @@ description: 用 example/ 模板搭建 Bun 单进程全栈项目，组织 gpress
 
 # Bun 单进程全栈
 
-先读 example/ 中的 package.json、src/index.ts 和 build.ts。复制模板到新项目后安装依赖，分别验证开发和生产。默认入口 http://localhost:3000/app。
+先读 example/ 中的 package.json、src/index.ts 和 build.ts。复制模板到新项目后安装依赖，分别验证开发和生产。默认入口 http://localhost:3000/，不加项目前缀。仅在用户要求子路径部署时，在 `.env` 设置 `APP_BASE_PATH=/app`（替换为实际路径，不带尾斜杠），重启开发服务并重新构建。
 
 ## 架构一句话
 

@@ -9,11 +9,13 @@ const server = Bun.serve({
   port: PORT,
   routes: {
     "/api/*": (req: Request) => apiTree.runWith404(req),
-    [BASE_PATH + "/*"]: (req: Request) => {
-      const url = new URL(req.url)
-      url.pathname = url.pathname.slice(BASE_PATH.length)
-      return fetch(url, { method: req.method, headers: req.headers, body: req.body })
-    },
+    ...(BASE_PATH && {
+      [BASE_PATH + "/*"]: (req: Request) => {
+        const url = new URL(req.url)
+        url.pathname = url.pathname.slice(BASE_PATH.length)
+        return fetch(url, { method: req.method, headers: req.headers, body: req.body })
+      },
+    }),
     "/*": html,
   },
 })
